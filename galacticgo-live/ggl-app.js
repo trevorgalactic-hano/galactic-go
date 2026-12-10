@@ -19,10 +19,20 @@ const state = { name: randomName(), suit: 0, mode: 'squad', kidsSafe: null, busy
 { const r = new Uint8Array(1); crypto.getRandomValues(r); state.suit = r[0] % SUITS.length; }
 
 function sig() { return readSignals(); }
+/* SPACE CAMP GATE (Trevor, Dec 10, 2026): Quick Join and Private Room stay
+   closed until this device's Space Camp record shows graduation — the Space
+   Tag is earned in training, never bought. Practice (Space Camp's warm-up)
+   and Join-with-code are not gated here, and Space Camp itself is a plain
+   page link above, always reachable. */
+function campDone() {
+  try { const r = JSON.parse(localStorage.getItem('galaSpaceCampV1') || 'null'); return !!(r && r.done); } catch (e) { return false; }
+}
 function pol() {
   const s = sig(), p0 = policy(s, false);
   if (state.kidsSafe === null) state.kidsSafe = p0.kidsLocked || p0.defaultKids;
-  return policy(s, state.kidsSafe || p0.kidsLocked);
+  const p = policy(s, state.kidsSafe || p0.kidsLocked);
+  p.campOk = campDone();
+  return p;
 }
 
 /* the way back to Galactic Go: /galacticgo on the main site, / on the galacticgo subdomain */
@@ -34,12 +44,13 @@ function render() {
   $('gglSuits').querySelectorAll('button').forEach((b, i) => { b.setAttribute('aria-pressed', i === state.suit ? 'true' : 'false'); });
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === state.mode ? 'true' : 'false'));
   $('gglQuick').hidden = !p.publicOk || !p.online;
-  $('gglCreate').disabled = !p.online; $('gglJoin').disabled = !p.online; $('gglCode').disabled = !p.online;
+  $('gglQuick').disabled = !p.campOk;
+  $('gglCreate').disabled = !p.online || !p.campOk; $('gglJoin').disabled = !p.online; $('gglCode').disabled = !p.online;
   const ks = $('gglKids');
   const locked = sig() && policy(sig(), false).kidsLocked;
   ks.textContent = 'KIDS SAFE MODE: ' + ((state.kidsSafe || locked) ? 'ON' : 'OFF') + (locked ? ' (locked)' : '');
   ks.setAttribute('aria-pressed', (state.kidsSafe || locked) ? 'true' : 'false'); ks.disabled = !!locked;
-  $('gglPolicy').textContent = p.reason || 'Public rooms are open. Private rooms with an invite code are open too.';
+  $('gglPolicy').textContent = p.online && !p.campOk ? 'Earn your Space Tag first — Space Camp takes a few minutes. The 🎓 ENTER SPACE CAMP door is right above.' : (p.reason || 'Public rooms are open. Private rooms with an invite code are open too.');
   $('gglNetNote').textContent = NET === 'local' ? 'LOCAL TEST MODE: rooms work between tabs of this browser on this device only.' : '';
   $('gglHome').setAttribute('href', homeHref());
   $('gglVer').textContent = VERSION;
@@ -53,6 +64,7 @@ async function play(kind, code) {
   if (state.mode === 'alliance') state.mode = 'squad';
   state.busy = true; note('');
   const p = pol();
+  if ((kind === 'quick' || kind === 'create') && !p.campOk) { note('Earn your Space Tag first — Space Camp takes a few minutes.'); return; }
   let net = kind === 'practice' ? 'off' : NET, room;
   try {
     if (kind === 'quick') {
