@@ -97,6 +97,11 @@ h1{font-size:clamp(30px,6vw,52px);margin:18px 0 4px;letter-spacing:.02em;backgro
 .ggl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
 .ggl-card{background:var(--card);border:1px solid rgba(214,178,94,.35);border-radius:18px;padding:16px}
 .ggl-card h2{font-size:15px;letter-spacing:.12em;color:var(--gold2);margin:0 0 10px}
+details.ggl-card summary{font-size:15px;letter-spacing:.12em;color:var(--gold2);font-weight:700;cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center}
+details.ggl-card summary::-webkit-details-marker{display:none}
+details.ggl-card summary::after{content:"▸";margin-left:auto;color:var(--cyan)}
+details.ggl-card[open] summary::after{content:"▾"}
+details.ggl-card summary:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .ggl-name{font-size:24px;font-weight:700;margin:0 0 10px}
 .ggl-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ggl-b{min-height:48px;min-width:48px;padding:10px 16px;border-radius:12px;border:1px solid rgba(233,201,120,.7);background:rgba(10,8,32,.75);color:var(--ink);font-family:inherit;font-weight:700;font-size:15px;line-height:1.1;letter-spacing:.04em;cursor:pointer;touch-action:manipulation}
@@ -171,7 +176,7 @@ h1{font-size:clamp(30px,6vw,52px);margin:18px 0 4px;letter-spacing:.02em;backgro
 </head>
 <body>
 <main class="ggl-lobby" id="gglLobby">
-  <div class="ggl-head"><a id="gglHome" href="/galacticgo">← Galactic Go</a><span id="gglVer" class="ggl-foot"></span></div>
+  <div class="ggl-head"><a id="gglHome" href="/">← Galactic Go</a><span id="gglVer" class="ggl-foot"></span></div>
   <h1>Galactic Go Live</h1>
   <p class="ggl-sub">Team up online. Capture the alien invasion with SAWS. Protect the Guardian Shield together.</p>
   <div class="ggl-grid">
@@ -193,6 +198,12 @@ h1{font-size:clamp(30px,6vw,52px);margin:18px 0 4px;letter-spacing:.02em;backgro
         <button type="button" class="ggl-b ggl-mode" data-mode="alliance" disabled aria-disabled="true">ALLIANCE DEFENSE<small>Opens with the Pro upgrade · Squad Defense is live now</small></button>
       </div>
     </section>
+    <section class="ggl-card" aria-labelledby="gglH5">
+      <h2 id="gglH5">SPACE CAMP — EARN YOUR SPACE TAG</h2>
+      <p class="ggl-pol" style="margin:0 0 10px">New Guardians train first: Space Camp teaches the tools, the Safe Play rules, and the galaxy. Graduate, and the Space Tag is yours — earned, never bought.</p>
+      <div class="ggl-row"><a class="ggl-b ggl-primary" href="/space-camp.html" style="text-decoration:none;display:inline-flex;align-items:center">🎓 ENTER SPACE CAMP</a></div>
+      <p class="ggl-pol" id="gglCampStatus">🏅 Space Tag: not earned yet — complete Space Camp to earn it.</p>
+    </section>
     <section class="ggl-card" aria-labelledby="gglH3">
       <h2 id="gglH3">PLAY</h2>
       <div class="ggl-row">
@@ -211,8 +222,8 @@ h1{font-size:clamp(30px,6vw,52px);margin:18px 0 4px;letter-spacing:.02em;backgro
     </section>
   </div>
   <p class="ggl-note" id="gglNote" role="status" aria-live="polite"></p>
-  <section class="ggl-card" aria-labelledby="gglH4">
-    <h2 id="gglH4">HOW IT WORKS</h2>
+  <details class="ggl-card">
+    <summary id="gglH4">HOW IT WORKS</summary>
     <ul class="ggl-rules">
       <li><strong>Proton Blaster</strong> tags and stuns. Creatures need one tag, craft two, the Command Ship more for every Guardian in the room.</li>
       <li><strong>The Hold</strong> closes a gold cage on the last tag and pulls the creature into your capture pod. Capture and hold, never destroy.</li>
@@ -222,8 +233,9 @@ h1{font-size:clamp(30px,6vw,52px);margin:18px 0 4px;letter-spacing:.02em;backgro
       <li>Players never fight players. Talk with preset signals only. No chat, no voice, no camera.</li>
       <li>Desktop: W A S D move, mouse or arrow keys look, click or Enter fire, E Air Blast, Space jump, 1–8 signals. Phone: left stick moves, drag to look, FIRE, AIR, JUMP. Gamepad: sticks, RT fire, LB Air Blast, A jump, D-pad signals.</li>
     </ul>
-  </section>
+  </details>
   <p class="ggl-foot">Galactic Go Live stores nothing on your device and uses no camera, microphone or location. Online rooms pass positions and SAWS actions between players while you play, and nothing is kept afterwards.</p>
+  <p class="ggl-foot">Keep learning after you play: <a href="https://trevorgalactic.com/education">🎓 The Schoolhouse</a> · <a href="https://trevorgalactic.com/comics">🎬 Galactic Studios comics</a> · <a href="/">🚪 All doors</a></p>
 </main>
 <div class="ggl-stage" id="gglStage" hidden></div>
 <div class="ggl-gate" id="gglGate" hidden role="dialog" aria-modal="true" aria-labelledby="gglGateQ">
@@ -235,5 +247,19 @@ h1{font-size:clamp(30px,6vw,52px);margin:18px 0 4px;letter-spacing:.02em;backgro
   </div>
 </div>
 <script type="module" src="galacticgo-live/ggl-app.js"></script>
+<script>
+/* Space Camp status (declutter rung, Dec 10 2026) — display only. Reads the
+   device-local camp record (galaSpaceCampV1, written by /space-camp.html) and
+   shows whether this Guardian has earned the Space Tag. It never touches the
+   game's own controls or state. */
+(function(){
+  'use strict';
+  try{
+    var r=JSON.parse(localStorage.getItem('galaSpaceCampV1')||'null');
+    var el=document.getElementById('gglCampStatus');
+    if(el&&r&&r.done) el.textContent='🏅 Space Tag: EARNED in Space Camp — cleared to play, Guardian.';
+  }catch(e){}
+})();
+</script>
 </body>
 </html>
